@@ -22,11 +22,22 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Clone from Gitee
-        run: |
-          git clone --depth 1 https://gitee.com/rph666/pokedex_gen1.git site
-          rm -rf site/.git site/.github
-          echo "--- files ---"
-          ls -la site
+        run: git clone --depth 1 https://gitee.com/rph666/pokedex_gen1.git site
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install dependencies
+        working-directory: site
+        run: npm install
+
+      - name: Build
+        working-directory: site
+        run: npm run build
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
@@ -34,7 +45,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./site
+          path: ./site/dist
 
       - name: Deploy to GitHub Pages
         id: deployment
