@@ -1,10 +1,11 @@
 import { reactive } from 'vue'
 import { DATA, GROUPS } from '../data/pokedex'
 
-const LS = {
-  idx: 'pokedex_gen1_idx',
-  wrong: 'pokedex_gen1_wrong',
-  stat: 'pokedex_gen1_stat',
+const LS_USER = 'pokedex_user'
+
+/** 按用户区分的存储键 */
+function userKey(user, suffix) {
+  return `pokedex_${user}_${suffix}`
 }
 
 function loadJSON(key, fallback) {
@@ -34,6 +35,7 @@ function shuffle(arr) {
 
 /** 全局响应式状态 */
 export const store = reactive({
+  user: localStorage.getItem(LS_USER) || null, // 当前登录用户名
   mode: 'order', // order | quiz | wrong | series
   view: 'card', // card | grid | series
   orderIdx: 0,
@@ -41,13 +43,74 @@ export const store = reactive({
   quizPos: 0,
   show: false,
   showDex: false,
-  wrong: loadJSON(LS.wrong, []),
-  stat: loadJSON(LS.stat, { seen: 0, good: 0 }),
+  wrong: [],
+  stat: { seen: 0, good: 0 },
   answered: false,
   seriesList: [],
   seriesActive: false,
   showSeries: false, // 右侧进化链面板是否展开
 })
+
+/** 读取当前用户的数据 */
+export function loadUserData() {
+  if (!store.user) return
+  store.wrong = loadJSON(userKey(store.user, 'wrong'), [])
+  store.stat = loadJSON(userKey(store.user, 'stat'), { seen: 0, good: 0 })
+  try {
+    store.orderIdx = Math.min(
+      DATA.length - 1,
+      Math.max(0, parseInt(localStorage.getItem(userKey(store.user, 'idx')) || '0', 10)),
+    )
+  } catch {
+    store.orderIdx = 0
+  }
+}
+
+/** 登录（用户名仅保存在本地） */
+export function login(username) {
+  const name = (username || '').trim()
+  if (!name) return false
+  store.user = name
+  try {
+    localStorage.setItem(LS_USER, name)
+  } catch {
+    // ignore
+  }
+  loadUserData()
+  return true
+}
+
+/** 退出登录（可切换用户，数据各自独立） */
+export function logout() {
+  store.user = null
+  try {
+    localStorage.removeItem(LS_USER)
+  } catch {
+    // ignore
+  }
+  store.wrong = []
+  store.stat = { seen: 0, good: 0 }
+  store.orderIdx = 0
+  store.mode = 'order'
+  store.view = 'card'
+  store.show = false
+  store.answered = false
+  store.showSeries = false
+}
+
+/** 清空当前用户的错题本与统计 */
+export function clearData() {
+  if (!store.user) return
+  store.wrong = []
+  store.stat = { seen: 0, good: 0 }
+  store.orderIdx = 0
+  saveJSON(userKey(store.user, 'wrong'), store.wrong)
+  saveJSON(userKey(store.user, 'stat'), store.stat)
+  saveJSON(userKey(store.user, 'idx'), 0)
+}
+
+// 若本地已有登录用户，恢复其数据
+if (store.user) loadUserData()
 
 /** 工具：答案规范化（去空白） */
 export function norm(s) {
@@ -174,8 +237,10 @@ export function submitAnswer(input) {
   } else if (!store.wrong.includes(d.dex)) {
     store.wrong.push(d.dex)
   }
-  saveJSON(LS.stat, store.stat)
-  saveJSON(LS.wrong, store.wrong)
+  if (store.user) {
+    saveJSON(userKey(store.user, 'stat'), store.stat)
+    saveJSON(userKey(store.user, 'wrong'), store.wrong)
+  }
   return ok
 }
 
@@ -251,20 +316,10 @@ export function goNumber(n) {
 
 /* ---------- 持久化 ---------- */
 
-export function restoreIndex() {
-  try {
-    store.orderIdx = Math.min(
-      DATA.length - 1,
-      Math.max(0, parseInt(localStorage.getItem(LS.idx) || '0', 10)),
-    )
-  } catch {
-    store.orderIdx = 0
-  }
-}
-
 export function saveIndex() {
+  if (!store.user) return
   try {
-    localStorage.setItem(LS.idx, String(store.orderIdx))
+    localStorage.setItem(userKey(store.user, 'idx'), String(store.orderIdx))
   } catch {
     // ignore
   }

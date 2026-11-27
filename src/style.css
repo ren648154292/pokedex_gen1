@@ -72,3 +72,18 @@
   .card-layout { flex-direction:column; }
   .series-panel { width:100%; max-width:540px; max-height:none; }
 }
+
+/* 登录界面 */
+.login-wrap { width:100%; max-width:720px; margin:0 auto; padding:40px 16px; display:flex; align-items:center; justify-content:center; min-height:100vh; }
+.login-card { background:var(--card); border-radius:16px; padding:28px 24px; width:100%; max-width:380px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+.login-title { margin:0 0 6px; font-size:24px; font-weight:800; color:var(--accent); letter-spacing:1px; }
+.login-sub { margin:0 0 18px; font-size:13px; color:var(--muted); }
+.login-input { width:100%; background:#0f1220; color:var(--text); border:1px solid #2a3050; border-radius:10px; padding:11px 12px; font-size:16px; margin-bottom:12px; }
+.login-btn { width:100%; }
+
+/* 顶栏用户区 */
+.userbox { display:flex; align-items:center; gap:6px; }
+.userbox .uname { font-size:13px; color:var(--accent); font-weight:700; max-width:90px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.userbox button { padding:5px 10px; font-size:13px; }
+button.ghost { background:transparent; border:1px solid #2a3050; color:var(--muted); }
+button.ghost:hover { border-color:var(--accent); color:var(--text); }

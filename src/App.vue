@@ -1,10 +1,13 @@
 <template>
-  <AppHeader />
-  <main>
-    <QuizCard v-if="store.view === 'card'" />
-    <GridView v-else-if="store.view === 'grid'" />
-    <SeriesView v-else />
-  </main>
+  <LoginView v-if="!store.user" />
+  <template v-else>
+    <AppHeader />
+    <main>
+      <QuizCard v-if="store.view === 'card'" />
+      <GridView v-else-if="store.view === 'grid'" />
+      <SeriesView v-else />
+    </main>
+  </template>
 </template>
 
 <script setup>
@@ -13,17 +16,8 @@ import AppHeader from './components/AppHeader.vue'
 import QuizCard from './components/QuizCard.vue'
 import GridView from './components/GridView.vue'
 import SeriesView from './components/SeriesView.vue'
-import {
-  store,
-  restoreIndex,
-  toggleView,
-  next,
-  prev,
-  toggle,
-  go,
-  curList,
-  curItem,
-} from './stores/quiz'
+import LoginView from './components/LoginView.vue'
+import { store, toggleView, next, prev, toggle, go, curList, curItem } from './stores/quiz'
 
 function onKeydown(e) {
   if (e.target.tagName === 'INPUT') return
@@ -53,14 +47,13 @@ watch(
   () => {
     const d = curItem()
     document.title = d
-      ? `#${d.dex} ${store.show ? d.name : '???'} · 1-151`
-      : '第一世代宝可梦背诵 · 1-151'
+      ? `#${d.dex} ${store.show ? d.name : '???'} · 第一代宝可梦`
+      : '第一代宝可梦'
   },
   { immediate: true },
 )
 
 onMounted(() => {
-  restoreIndex()
   window.addEventListener('keydown', onKeydown)
 })
 

@@ -2,7 +2,12 @@
   <header>
     <div class="topbar">
       <div class="title">第一代宝可梦</div>
-      <button @click="toggleView">{{ store.view === 'card' ? '总览' : '背诵' }}</button>
+      <div class="userbox">
+        <span class="uname">{{ store.user }}</span>
+        <button class="ghost" @click="onClear">清空</button>
+        <button class="ghost" @click="logout">退出</button>
+        <button @click="toggleView">{{ store.view === 'card' ? '总览' : '背诵' }}</button>
+      </div>
     </div>
     <div class="modes">
       <button
@@ -27,7 +32,15 @@
 
 <script setup>
 import { computed } from 'vue'
-import { store, setMode, toggleView, progress, statText } from '../stores/quiz'
+import {
+  store,
+  setMode,
+  toggleView,
+  progress,
+  statText,
+  logout,
+  clearData,
+} from '../stores/quiz'
 
 const modes = [
   { key: 'order', label: '顺序' },
@@ -38,4 +51,8 @@ const modes = [
 
 const prog = computed(() => progress())
 const stat = computed(() => statText())
+
+function onClear() {
+  if (confirm('确定清空当前用户的错题本和统计吗？')) clearData()
+}
 </script>
