@@ -70,7 +70,7 @@ npm run preview    # 本地预览构建产物
 
 构建产物在 `dist/`，为纯静态文件，可部署到任意静态托管。
 
-- **GitHub Pages**：`.github/workflows/deploy.yml` 会定时（每 5 分钟）从 Gitee 拉取源码并自动构建部署。
+- **GitHub Pages**：push 到 Gitee 后，Cloudflare Worker 检测更新并触发 GitHub Actions 自动构建部署（约 1-5 分钟）。
 - **Cloudflare Pages**：`npx wrangler pages deploy dist`
 
 `vite.config.js` 中 `base: './'` 使产物同时兼容子路径（如 `/pokedex_gen1/`）和根路径部署。
