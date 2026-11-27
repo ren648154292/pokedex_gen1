@@ -1,5 +1,5 @@
 <template>
-  <section id="seriesView" class="view">
+  <section id="seriesView" class="view" :class="{ show: store.view === 'series' }">
     <div v-for="(dexes, gi) in groups" :key="gi" class="series-item">
       <div class="series-name">{{ groupName(dexes) }}</div>
       <div class="series-members">
@@ -17,6 +17,7 @@
 <script setup>
 import { GROUPS } from '../data/pokedex'
 import {
+  store,
   groupName,
   dexOf,
   nameOf,

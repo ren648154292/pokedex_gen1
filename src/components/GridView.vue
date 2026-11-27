@@ -1,5 +1,5 @@
 <template>
-  <section id="gridView" class="view">
+  <section id="gridView" class="view" :class="{ show: store.view === 'grid' }">
     <div v-for="(dexes, gi) in groups" :key="gi" class="group">
       <div class="group-title">{{ groupName(dexes) }}</div>
       <div class="grid">
@@ -22,6 +22,7 @@
 <script setup>
 import { GROUPS } from '../data/pokedex'
 import {
+  store,
   setMode,
   go,
   groupName,

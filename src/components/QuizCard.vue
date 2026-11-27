@@ -1,5 +1,5 @@
 <template>
-  <section id="cardView" class="view show">
+  <section id="cardView" class="view" :class="{ show: store.view === 'card' }">
     <div class="card-layout">
       <div class="card">
         <div class="img-wrap">
