@@ -1,43 +1,46 @@
 <template>
   <section id="cardView" class="view show">
-    <div class="card">
-      <div class="img-wrap">
-        <img v-if="item" :src="imgUrl(item.dex)" :alt="item.name" @click="toggle">
+    <div class="card-layout">
+      <div class="card">
+        <div class="img-wrap">
+          <img v-if="item" :src="imgUrl(item.dex)" :alt="item.name" @click="toggleSeries">
+        </div>
+        <div class="dex">{{ dexText }}</div>
+        <div class="name" :class="{ 'hidden-answer': nameHidden }">{{ nameText }}</div>
+        <div class="hint">{{ hintText }}</div>
+        <div class="controls">
+          <button @click="prev">← 上一张</button>
+          <button class="primary" @click="toggle">{{ store.show ? '隐藏答案' : '显示答案' }}</button>
+          <button @click="next">下一张 →</button>
+          <button v-show="store.mode === 'series'" @click="backToSeries">← 返回系列</button>
+        </div>
+        <div class="answer-row" :class="{ hidden: !item }">
+          <input
+            v-model="answer"
+            type="text"
+            placeholder="输入名字，回车提交"
+            autocomplete="off"
+            @keydown.enter="onEnter"
+          >
+          <button class="primary" @click="submit">提交</button>
+        </div>
+        <div class="verdict" :class="verdictClass">{{ verdict.text }}</div>
+        <div class="jump">
+          <input
+            v-model.number="jumpNum"
+            type="number"
+            min="1"
+            max="151"
+            placeholder="1-151"
+            @keydown.enter="doJump"
+          >
+          <button @click="doJump">跳转</button>
+          <label class="chk">
+            <input v-model="store.showDex" type="checkbox"> 显示编号
+          </label>
+        </div>
       </div>
-      <div class="dex">{{ dexText }}</div>
-      <div class="name" :class="{ 'hidden-answer': nameHidden }">{{ nameText }}</div>
-      <div class="hint">{{ hintText }}</div>
-      <div class="controls">
-        <button @click="prev">← 上一张</button>
-        <button class="primary" @click="toggle">{{ store.show ? '隐藏答案' : '显示答案' }}</button>
-        <button @click="next">下一张 →</button>
-        <button v-show="store.mode === 'series'" @click="backToSeries">← 返回系列</button>
-      </div>
-      <div class="answer-row" :class="{ hidden: !item }">
-        <input
-          v-model="answer"
-          type="text"
-          placeholder="输入名字，回车提交"
-          autocomplete="off"
-          @keydown.enter="onEnter"
-        >
-        <button class="primary" @click="submit">提交</button>
-      </div>
-      <div class="verdict" :class="verdictClass">{{ verdict.text }}</div>
-      <div class="jump">
-        <input
-          v-model.number="jumpNum"
-          type="number"
-          min="1"
-          max="151"
-          placeholder="1-151"
-          @keydown.enter="doJump"
-        >
-        <button @click="doJump">跳转</button>
-        <label class="chk">
-          <input v-model="store.showDex" type="checkbox"> 显示编号
-        </label>
-      </div>
+      <SeriesPanel v-if="store.showSeries && group.length" />
     </div>
   </section>
 </template>
@@ -49,18 +52,22 @@ import {
   curItem,
   imgUrl,
   toggle,
+  toggleSeries,
   prev,
   next,
   setMode,
   submitAnswer,
   jump,
+  currentGroup,
 } from '../stores/quiz'
+import SeriesPanel from './SeriesPanel.vue'
 
 const answer = ref('')
 const jumpNum = ref(null)
 const verdict = ref({ text: '', ok: false })
 
 const item = computed(() => curItem())
+const group = computed(() => currentGroup())
 
 const dexText = computed(() => {
   const d = item.value
@@ -77,7 +84,7 @@ const nameText = computed(() => {
 const nameHidden = computed(() => !!item.value && !store.show)
 
 const hintText = computed(() => {
-  if (store.mode === 'order') return '输入名字自测 · 答错进错题本 · 点击图片显示答案 · G 总览'
+  if (store.mode === 'order') return '输入名字自测 · 答错进错题本 · 点击图片看进化链 · G 总览'
   if (store.mode === 'series') return '系列练习：输入名字 · 答错进错题本 · 点「← 返回系列」换一组'
   return '输入名字后回车提交 · 答错的自动进错题本'
 })

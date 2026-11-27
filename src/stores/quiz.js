@@ -46,6 +46,7 @@ export const store = reactive({
   answered: false,
   seriesList: [],
   seriesActive: false,
+  showSeries: false, // 右侧进化链面板是否展开
 })
 
 /** 工具：答案规范化（去空白） */
@@ -117,6 +118,11 @@ export function prev() {
 
 export function toggle() {
   store.show = !store.show
+}
+
+/** 点击图片：展开/收起右侧进化链面板 */
+export function toggleSeries() {
+  store.showSeries = !store.showSeries
 }
 
 /** 卡片 / 总览 视图切换（系列视图下不响应） */
@@ -226,6 +232,21 @@ export function wrongCountOf(dexes) {
 /** 网格单元格是否高亮（当前卡片） */
 export function isActiveCell(n) {
   return n - 1 === curIdx()
+}
+
+/** 当前宝可梦所在的进化链（编号数组） */
+export function currentGroup() {
+  const d = curItem()
+  if (!d) return []
+  const n = parseInt(d.dex, 10)
+  return GROUPS.find((group) => group.includes(n)) || []
+}
+
+/** 跳转到某个编号（1-151） */
+export function goNumber(n) {
+  if (n < 1 || n > DATA.length) return
+  setMode('order')
+  go(n - 1)
 }
 
 /* ---------- 持久化 ---------- */

@@ -51,3 +51,24 @@
   #cardView { flex:1; min-height:0; align-items:center; justify-content:center; overflow:hidden; }
   #gridView { flex:1; min-height:0; overflow:auto; }
   #gridView .grid { flex:1; }
+
+/* 卡片 + 进化链面板 */
+.card-layout { display:flex; gap:16px; align-items:center; justify-content:center; width:100%; }
+#cardView { align-items:center; }
+.series-panel { width:230px; flex:0 0 auto; background:var(--card); border-radius:16px; padding:12px; box-shadow:0 10px 30px rgba(0,0,0,.35); max-height:80vh; overflow:auto; }
+.sp-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+.sp-title { font-weight:700; color:var(--accent); font-size:14px; letter-spacing:1px; }
+.sp-close { background:none; border:none; color:var(--muted); font-size:22px; line-height:1; cursor:pointer; padding:0 4px; }
+.sp-close:hover { color:var(--text); }
+.sp-item { display:flex; align-items:center; gap:8px; padding:6px; border-radius:10px; cursor:pointer; border:2px solid transparent; }
+.sp-item:hover { background:#0f1220; }
+.sp-item.active { border-color:var(--accent); background:#0f1220; }
+.sp-item img { width:40px; height:40px; object-fit:contain; }
+.sp-info { min-width:0; }
+.sp-dex { font-size:12px; color:var(--muted); }
+.sp-name { font-size:14px; font-weight:600; }
+
+@media (max-width: 860px) {
+  .card-layout { flex-direction:column; }
+  .series-panel { width:100%; max-width:540px; max-height:none; }
+}
