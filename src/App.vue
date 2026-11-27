@@ -7,6 +7,7 @@
       <GridView v-else-if="store.view === 'grid'" />
       <SeriesView v-else />
     </main>
+    <Preloader />
   </template>
 </template>
 
@@ -17,6 +18,7 @@ import QuizCard from './components/QuizCard.vue'
 import GridView from './components/GridView.vue'
 import SeriesView from './components/SeriesView.vue'
 import LoginView from './components/LoginView.vue'
+import Preloader from './components/Preloader.vue'
 import { store, toggleView, next, prev, toggle, go, curList, curItem } from './stores/quiz'
 
 function onKeydown(e) {
