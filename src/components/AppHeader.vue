@@ -1,7 +1,7 @@
 <template>
   <header>
     <div class="topbar">
-      <div class="title">第一世代 · 宝可梦背诵（自动部署测试）</div>
+      <div class="title">第一世代 · 宝可梦背诵</div>
       <button @click="toggleView">{{ store.view === 'card' ? '总览' : '背诵' }}</button>
     </div>
     <div class="modes">
