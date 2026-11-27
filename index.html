@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第一世代宝可梦背诵 · 1-151</title>
+<style>
+  :root { --bg:#0f1220; --card:#1a1f35; --accent:#ffd400; --text:#eef1ff; --muted:#8b93b8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; display:flex; flex-direction:column; align-items:center; }
+  header { width:100%; max-width:720px; padding:10px 16px 4px; flex:0 0 auto; }
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .title { font-size:16px; font-weight:700; letter-spacing:1px; }
+  .modes { display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .modes button { background:#2a3050; color:var(--text); border:none; border-radius:999px; padding:5px 12px; font-size:13px; cursor:pointer; }
+  .modes button.active { background:var(--accent); color:#111; font-weight:700; }
+  .progress { margin-top:8px; font-size:13px; color:var(--muted); display:flex; justify-content:space-between; }
+  .stat { margin-top:2px; font-size:13px; color:var(--muted); }
+  .bar { height:5px; background:#2a3050; border-radius:3px; margin-top:6px; overflow:hidden; }
+  #bar { height:100%; width:0; background:var(--accent); transition:width .2s; }
+  main { flex:1; min-height:0; width:100%; max-width:720px; margin:0 auto; padding:8px 16px 16px; display:flex; }
+  .card { background:var(--card); border-radius:16px; padding:14px 16px; width:100%; max-width:540px; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  .img-wrap { width:100%; height:min(30vh,230px); margin:0 auto; display:flex; align-items:center; justify-content:center; }
+  .img-wrap img { max-width:100%; max-height:100%; cursor:pointer; }
+  .dex { margin-top:6px; font-size:18px; font-weight:700; color:var(--accent); letter-spacing:1px; }
+  .name { margin-top:4px; font-size:26px; font-weight:800; min-height:34px; }
+  .name.hidden-answer { color:transparent; user-select:none; }
+  .hint { margin-top:4px; font-size:12px; color:var(--muted); min-height:16px; }
+  .controls { margin-top:10px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  button { background:#2a3050; color:var(--text); border:none; border-radius:10px; padding:10px 16px; font-size:15px; cursor:pointer; }
+  button:hover { background:#353d68; }
+  button.primary { background:var(--accent); color:#111; font-weight:700; }
+  .answer-row { margin-top:10px; display:flex; gap:8px; justify-content:center; }
+  .answer-row.hidden { display:none; }
+  .answer-row input { width:220px; background:#0f1220; color:var(--text); border:1px solid #2a3050; border-radius:10px; padding:10px 12px; font-size:16px; }
+  .verdict { margin-top:8px; font-size:15px; font-weight:700; min-height:20px; }
+  .verdict.ok { color:#4caf50; }
+  .verdict.bad { color:#ff5252; }
+  .jump { margin-top:10px; display:flex; gap:8px; justify-content:center; align-items:center; flex-wrap:wrap; }
+  input[type=number] { width:110px; background:#0f1220; color:var(--text); border:1px solid #2a3050; border-radius:10px; padding:9px 10px; font-size:15px; }
+  label.chk { font-size:14px; color:var(--muted); display:flex; align-items:center; gap:6px; }
+  .group { margin-bottom:16px; }
+  .group-title { text-align:left; font-size:14px; font-weight:700; color:var(--text); margin:0 0 6px; padding-left:2px; }
+  .series-item { background:var(--card); border-radius:12px; padding:10px 12px; margin-bottom:10px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .series-name { font-weight:700; min-width:90px; }
+  .series-members { flex:1; display:flex; gap:6px; flex-wrap:wrap; }
+  .series-chip { display:flex; align-items:center; gap:4px; font-size:12px; color:var(--muted); background:#0f1220; border-radius:8px; padding:3px 6px; }
+  .series-chip img { width:24px; height:24px; object-fit:contain; }
+  #seriesView { flex:1; min-height:0; overflow:auto; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; }
+  .cell { background:var(--card); border-radius:10px; padding:8px 4px; text-align:center; cursor:pointer; border:2px solid transparent; }
+  .cell.active { border-color:var(--accent); }
+  .cell img { width:64px; height:64px; object-fit:contain; }
+  .cell .cd { font-size:12px; color:var(--muted); margin-top:4px; }
+  .cell .cn { font-size:13px; font-weight:600; }
+  .view { display:none; }
+  .view.show { display:flex; }
+  #cardView { flex:1; min-height:0; align-items:center; justify-content:center; overflow:hidden; }
+  #gridView { flex:1; min-height:0; overflow:auto; }
+  #gridView .grid { flex:1; }
+</style>
+</head>
+<body>
+<header>
+  <div class="topbar">
+    <div class="title">第一世代 · 宝可梦背诵</div>
+    <button id="modeBtn">总览</button>
+  </div>
+  <div class="modes">
+    <button data-mode="order" class="active">顺序</button>
+    <button data-mode="quiz">随机抽查</button>
+    <button data-mode="wrong">错题本 (<span id="wrongCount">0</span>)</button>
+    <button data-mode="series">系列</button>
+  </div>
+  <div class="progress"><span>编号 <b id="cur">1</b> / <span id="total">151</span></span><span id="pct">0%</span></div>
+  <div class="stat" id="stat"></div>
+  <div class="bar"><div id="bar"></div></div>
+</header>
+<main>
+  <section id="cardView" class="view show">
+    <div class="card">
+      <div class="img-wrap"><img id="img" alt="宝可梦图片"></div>
+      <div class="dex" id="dex">#0001</div>
+      <div class="name" id="name">？</div>
+      <div class="hint" id="hint">点击图片或按空格显示答案 · ←/→ 翻页 · G 总览</div>
+      <div class="controls">
+        <button id="prev">← 上一张</button>
+        <button id="toggle" class="primary">显示答案</button>
+        <button id="next">下一张 →</button>
+        <button id="seriesBack" class="hidden">← 返回系列</button>
+      </div>
+      <div class="answer-row hidden" id="answerRow">
+        <input id="answerInput" type="text" placeholder="输入名字，回车提交" autocomplete="off">
+        <button id="submitBtn" class="primary">提交</button>
+      </div>
+      <div class="verdict" id="verdict"></div>
+      <div class="jump">
+        <input id="jumpInput" type="number" min="1" max="151" placeholder="1-151">
+        <button id="jumpBtn">跳转</button>
+        <label class="chk"><input id="showDex" type="checkbox"> 显示编号</label>
+      </div>
+    </div>
+  </section>
+  <section id="gridView" class="view">
+    <div class="grid" id="grid"></div>
+  </section>
+  <section id="seriesView" class="view">
+    <div id="seriesList"></div>
+  </section>
+</main>
+<script>
+const DATA = [{"dex": "0001", "name": "妙蛙种子"}, {"dex": "0002", "name": "妙蛙草"}, {"dex": "0003", "name": "妙蛙花"}, {"dex": "0004", "name": "小火龙"}, {"dex": "0005", "name": "火恐龙"}, {"dex": "0006", "name": "喷火龙"}, {"dex": "0007", "name": "杰尼龟"}, {"dex": "0008", "name": "卡咪龟"}, {"dex": "0009", "name": "水箭龟"}, {"dex": "0010", "name": "绿毛虫"}, {"dex": "0011", "name": "铁甲蛹"}, {"dex": "0012", "name": "巴大蝶"}, {"dex": "0013", "name": "独角虫"}, {"dex": "0014", "name": "铁壳蛹"}, {"dex": "0015", "name": "大针蜂"}, {"dex": "0016", "name": "波波"}, {"dex": "0017", "name": "比比鸟"}, {"dex": "0018", "name": "大比鸟"}, {"dex": "0019", "name": "小拉达"}, {"dex": "0020", "name": "拉达"}, {"dex": "0021", "name": "烈雀"}, {"dex": "0022", "name": "大嘴雀"}, {"dex": "0023", "name": "阿柏蛇"}, {"dex": "0024", "name": "阿柏怪"}, {"dex": "0025", "name": "皮卡丘"}, {"dex": "0026", "name": "雷丘"}, {"dex": "0027", "name": "穿山鼠"}, {"dex": "0028", "name": "穿山王"}, {"dex": "0029", "name": "尼多兰"}, {"dex": "0030", "name": "尼多娜"}, {"dex": "0031", "name": "尼多后"}, {"dex": "0032", "name": "尼多朗"}, {"dex": "0033", "name": "尼多力诺"}, {"dex": "0034", "name": "尼多王"}, {"dex": "0035", "name": "皮皮"}, {"dex": "0036", "name": "皮可西"}, {"dex": "0037", "name": "六尾"}, {"dex": "0038", "name": "九尾"}, {"dex": "0039", "name": "胖丁"}, {"dex": "0040", "name": "胖可丁"}, {"dex": "0041", "name": "超音蝠"}, {"dex": "0042", "name": "大嘴蝠"}, {"dex": "0043", "name": "走路草"}, {"dex": "0044", "name": "臭臭花"}, {"dex": "0045", "name": "霸王花"}, {"dex": "0046", "name": "派拉斯"}, {"dex": "0047", "name": "派拉斯特"}, {"dex": "0048", "name": "毛球"}, {"dex": "0049", "name": "摩鲁蛾"}, {"dex": "0050", "name": "地鼠"}, {"dex": "0051", "name": "三地鼠"}, {"dex": "0052", "name": "喵喵"}, {"dex": "0053", "name": "猫老大"}, {"dex": "0054", "name": "可达鸭"}, {"dex": "0055", "name": "哥达鸭"}, {"dex": "0056", "name": "猴怪"}, {"dex": "0057", "name": "火暴猴"}, {"dex": "0058", "name": "卡蒂狗"}, {"dex": "0059", "name": "风速狗"}, {"dex": "0060", "name": "蚊香蝌蚪"}, {"dex": "0061", "name": "蚊香君"}, {"dex": "0062", "name": "蚊香泳士"}, {"dex": "0063", "name": "凯西"}, {"dex": "0064", "name": "勇基拉"}, {"dex": "0065", "name": "胡地"}, {"dex": "0066", "name": "腕力"}, {"dex": "0067", "name": "豪力"}, {"dex": "0068", "name": "怪力"}, {"dex": "0069", "name": "喇叭芽"}, {"dex": "0070", "name": "口呆花"}, {"dex": "0071", "name": "大食花"}, {"dex": "0072", "name": "玛瑙水母"}, {"dex": "0073", "name": "毒刺水母"}, {"dex": "0074", "name": "小拳石"}, {"dex": "0075", "name": "隆隆石"}, {"dex": "0076", "name": "隆隆岩"}, {"dex": "0077", "name": "小火马"}, {"dex": "0078", "name": "烈焰马"}, {"dex": "0079", "name": "呆呆兽"}, {"dex": "0080", "name": "呆壳兽"}, {"dex": "0081", "name": "小磁怪"}, {"dex": "0082", "name": "三合一磁怪"}, {"dex": "0083", "name": "大葱鸭"}, {"dex": "0084", "name": "嘟嘟"}, {"dex": "0085", "name": "嘟嘟利"}, {"dex": "0086", "name": "小海狮"}, {"dex": "0087", "name": "白海狮"}, {"dex": "0088", "name": "臭泥"}, {"dex": "0089", "name": "臭臭泥"}, {"dex": "0090", "name": "大舌贝"}, {"dex": "0091", "name": "刺甲贝"}, {"dex": "0092", "name": "鬼斯"}, {"dex": "0093", "name": "鬼斯通"}, {"dex": "0094", "name": "耿鬼"}, {"dex": "0095", "name": "大岩蛇"}, {"dex": "0096", "name": "催眠貘"}, {"dex": "0097", "name": "引梦貘人"}, {"dex": "0098", "name": "大钳蟹"}, {"dex": "0099", "name": "巨钳蟹"}, {"dex": "0100", "name": "霹雳电球"}, {"dex": "0101", "name": "顽皮雷弹"}, {"dex": "0102", "name": "蛋蛋"}, {"dex": "0103", "name": "椰蛋树"}, {"dex": "0104", "name": "卡拉卡拉"}, {"dex": "0105", "name": "嘎啦嘎啦"}, {"dex": "0106", "name": "飞腿郎"}, {"dex": "0107", "name": "快拳郎"}, {"dex": "0108", "name": "大舌头"}, {"dex": "0109", "name": "瓦斯弹"}, {"dex": "0110", "name": "双弹瓦斯"}, {"dex": "0111", "name": "独角犀牛"}, {"dex": "0112", "name": "钻角犀兽"}, {"dex": "0113", "name": "吉利蛋"}, {"dex": "0114", "name": "蔓藤怪"}, {"dex": "0115", "name": "袋兽"}, {"dex": "0116", "name": "墨海马"}, {"dex": "0117", "name": "海刺龙"}, {"dex": "0118", "name": "角金鱼"}, {"dex": "0119", "name": "金鱼王"}, {"dex": "0120", "name": "海星星"}, {"dex": "0121", "name": "宝石海星"}, {"dex": "0122", "name": "魔墙人偶"}, {"dex": "0123", "name": "飞天螳螂"}, {"dex": "0124", "name": "迷唇姐"}, {"dex": "0125", "name": "电击兽"}, {"dex": "0126", "name": "鸭嘴火兽"}, {"dex": "0127", "name": "凯罗斯"}, {"dex": "0128", "name": "肯泰罗"}, {"dex": "0129", "name": "鲤鱼王"}, {"dex": "0130", "name": "暴鲤龙"}, {"dex": "0131", "name": "拉普拉斯"}, {"dex": "0132", "name": "百变怪"}, {"dex": "0133", "name": "伊布"}, {"dex": "0134", "name": "水伊布"}, {"dex": "0135", "name": "雷伊布"}, {"dex": "0136", "name": "火伊布"}, {"dex": "0137", "name": "多边兽"}, {"dex": "0138", "name": "菊石兽"}, {"dex": "0139", "name": "多刺菊石兽"}, {"dex": "0140", "name": "化石盔"}, {"dex": "0141", "name": "镰刀盔"}, {"dex": "0142", "name": "化石翼龙"}, {"dex": "0143", "name": "卡比兽"}, {"dex": "0144", "name": "急冻鸟"}, {"dex": "0145", "name": "闪电鸟"}, {"dex": "0146", "name": "火焰鸟"}, {"dex": "0147", "name": "迷你龙"}, {"dex": "0148", "name": "哈克龙"}, {"dex": "0149", "name": "快龙"}, {"dex": "0150", "name": "超梦"}, {"dex": "0151", "name": "梦幻"}];
+const GROUPS = [[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15], [16, 17, 18], [19, 20], [21, 22], [23, 24], [25, 26], [27, 28], [29, 30, 31], [32, 33, 34], [35, 36], [37, 38], [39, 40], [41, 42], [43, 44, 45], [46, 47], [48, 49], [50, 51], [52, 53], [54, 55], [56, 57], [58, 59], [60, 61, 62], [63, 64, 65], [66, 67, 68], [69, 70, 71], [72, 73], [74, 75, 76], [77, 78], [79, 80], [81, 82], [83], [84, 85], [86, 87], [88, 89], [90, 91], [92, 93, 94], [95], [96, 97], [98, 99], [100, 101], [102, 103], [104, 105], [106], [107], [108], [109, 110], [111, 112], [113], [114], [115], [116, 117], [118, 119], [120, 121], [122], [123], [124], [125], [126], [127], [128], [129, 130], [131], [132], [133, 134, 135, 136], [137], [138, 139], [140, 141], [142], [143], [144, 145, 146], [147, 148, 149], [150], [151]];
+const LS_IDX = 'pokedex_gen1_idx';
+const LS_WRONG = 'pokedex_gen1_wrong';
+const LS_STAT = 'pokedex_gen1_stat';
+let mode = 'order';
+let orderIdx = 0;
+let quizList = [];
+let quizPos = 0;
+let show = false;
+let showDex = false;
+let wrong = loadJSON(LS_WRONG, []);
+let stat = loadJSON(LS_STAT, { seen: 0, good: 0 });
+let answered = false;
+let seriesList = [];
+let seriesActive = false;
+const $ = id => document.getElementById(id);
+
+function loadJSON(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; }
+}
+function saveJSON(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function curList() {
+  if (mode === 'quiz') return quizList;
+  if (mode === 'series') return seriesList;
+  if (mode === 'wrong') return DATA.filter(d => wrong.includes(d.dex));
+  return DATA;
+}
+function curIdx() { return mode === 'order' ? orderIdx : quizPos; }
+function setIdx(n) { if (mode === 'order') orderIdx = n; else quizPos = n; }
+function curItem() { const l = curList(); return l.length ? l[curIdx()] : null; }
+function updateStat() {
+  $('wrongCount').textContent = wrong.length;
+  const rate = stat.seen ? Math.round(stat.good / stat.seen * 100) : 0;
+  $('stat').textContent = '错题 ' + wrong.length + ' · 已测 ' + stat.seen + ' 次 · 记住率 ' + rate + '%';
+}
+function render() {
+  const list = curList();
+  const d = curItem();
+  $('total').textContent = list.length;
+  if (!d) {
+    $('img').removeAttribute('src');
+    $('dex').textContent = '#---';
+    $('name').textContent = mode === 'wrong' ? '错题本是空的' : '没有题目';
+    $('name').classList.remove('hidden-answer');
+    $('cur').textContent = 0;
+    $('pct').textContent = '0%';
+    $('bar').style.width = '0%';
+    $('answerRow').classList.add('hidden');
+    updateStat();
+    return;
+  }
+  const i = curIdx();
+  $('img').src = 'images/' + d.dex + '.png';
+  $('img').alt = d.name;
+  $('dex').textContent = (mode === 'order' || showDex) ? '#' + d.dex : '#???';
+  $('name').textContent = show ? d.name : '？';
+  $('name').classList.toggle('hidden-answer', !show);
+  $('toggle').textContent = show ? '隐藏答案' : '显示答案';
+  $('cur').textContent = i + 1;
+  const pct = Math.round((i + 1) / list.length * 100);
+  $('pct').textContent = pct + '%';
+  $('bar').style.width = pct + '%';
+  $('answerRow').classList.remove('hidden');
+  $('hint').textContent = mode === 'order'
+    ? '输入名字自测 · 答错进错题本 · 点击图片显示答案 · G 总览'
+    : (mode === 'series' ? '系列练习：输入名字 · 答错进错题本 · 点「← 返回系列」换一组' : '输入名字后回车提交 · 答错的自动进错题本');
+  $('seriesBack').classList.toggle('hidden', mode !== 'series');
+  document.title = '#' + d.dex + ' ' + (show ? d.name : '???') + ' · 1-151';
+  try { localStorage.setItem(LS_IDX, String(orderIdx)); } catch (e) {}
+  updateStat();
+  document.querySelectorAll('.cell').forEach((c, k) => c.classList.toggle('active', k === i));
+}
+function go(n) {
+  const l = curList();
+  if (!l.length) return;
+  setIdx(Math.min(l.length - 1, Math.max(0, n)));
+  show = false;
+  answered = false;
+  $('answerInput').value = '';
+  $('verdict').textContent = '';
+  $('verdict').className = 'verdict';
+  render();
+}
+function next() { go(curIdx() + 1); }
+function prev() { go(curIdx() - 1); }
+function toggle() { show = !show; render(); }
+function norm(s) { return (s || '').replace(/\s+/g, ''); }
+function submitAnswer() {
+  const d = curItem();
+  if (!d) return;
+  const val = norm($('answerInput').value);
+  if (!val) { $('answerInput').focus(); return; }
+  const ok = val === norm(d.name);
+  show = true;
+  answered = true;
+  stat.seen++;
+  if (ok) {
+    stat.good++;
+    if (mode === 'wrong' || mode === 'series') wrong = wrong.filter(x => x !== d.dex);
+  } else if (!wrong.includes(d.dex)) {
+    wrong.push(d.dex);
+  }
+  saveJSON(LS_STAT, stat);
+  saveJSON(LS_WRONG, wrong);
+  const v = $('verdict');
+  v.className = 'verdict ' + (ok ? 'ok' : 'bad');
+  v.textContent = ok ? '✓ 正确' : '✗ 正确答案：' + d.name;
+  render();
+}
+function jump() {
+  const v = parseInt($('jumpInput').value, 10);
+  if (v >= 1 && v <= DATA.length) { setMode('order'); go(v - 1); $('jumpInput').value = ''; }
+}
+function setMode(m) {
+  mode = m; show = false;
+  if (m === 'quiz') { quizList = shuffle(DATA); quizPos = 0; switchView('card'); }
+  else if (m === 'wrong') { quizPos = 0; switchView('card'); }
+  else if (m === 'series') { seriesActive = false; seriesList = []; buildSeries(); switchView('series'); }
+  else { switchView('card'); }
+  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  render();
+}
+function switchView(v) {
+  $('cardView').classList.toggle('show', v === 'card');
+  $('gridView').classList.toggle('show', v === 'grid');
+  $('seriesView').classList.toggle('show', v === 'series');
+  $('modeBtn').textContent = v === 'card' ? '总览' : '背诵';
+}
+function buildGrid() {
+  const g = $('grid');
+  g.innerHTML = '';
+  GROUPS.forEach((dexes) => {
+    const group = document.createElement('div'); group.className = 'group';
+    const first = DATA[parseInt(dexes[0], 10) - 1];
+    const title = document.createElement('div'); title.className = 'group-title';
+    title.textContent = (first ? first.name : '') + (dexes.length > 1 ? ' 系列' : '');
+    const grid = document.createElement('div'); grid.className = 'grid';
+    dexes.forEach((n) => {
+      const i = parseInt(n, 10) - 1;
+      const d = DATA[i];
+      const c = document.createElement('div'); c.className = 'cell';
+      const img = document.createElement('img'); img.src = 'images/' + d.dex + '.png'; img.alt = d.name; img.loading = 'lazy';
+      const cd = document.createElement('div'); cd.className = 'cd'; cd.textContent = '#' + d.dex;
+      const cn = document.createElement('div'); cn.className = 'cn'; cn.textContent = d.name;
+      c.append(img, cd, cn);
+      c.onclick = () => { setMode('order'); go(i); };
+      grid.appendChild(c);
+    });
+    group.append(title, grid);
+    g.appendChild(group);
+  });
+}
+function buildSeries() {
+  const box = $('seriesList');
+  box.innerHTML = '';
+  GROUPS.forEach((dexes) => {
+    const item = document.createElement('div'); item.className = 'series-item';
+    const first = DATA[parseInt(dexes[0], 10) - 1];
+    const title = document.createElement('div'); title.className = 'series-name';
+    title.textContent = (first ? first.name : '') + (dexes.length > 1 ? ' 系列' : '');
+    const members = document.createElement('div'); members.className = 'series-members';
+    dexes.forEach((n) => {
+      const d = DATA[parseInt(n, 10) - 1];
+      const chip = document.createElement('span'); chip.className = 'series-chip';
+      const img = document.createElement('img'); img.src = 'images/' + d.dex + '.png'; img.alt = d.name; img.loading = 'lazy';
+      chip.append(img, document.createTextNode(d.name));
+      members.appendChild(chip);
+    });
+    const btn = document.createElement('button'); btn.textContent = '练习';
+    btn.onclick = () => {
+      seriesList = shuffle(dexes).map(n => DATA[parseInt(n, 10) - 1]);
+      quizPos = 0; seriesActive = true; show = false;
+      switchView('card'); render();
+    };
+    const wrongBtn = document.createElement('button');
+    const wcount = dexes.filter(n => wrong.includes(DATA[parseInt(n, 10) - 1].dex)).length;
+    wrongBtn.textContent = wcount ? '错题(' + wcount + ')' : '错题';
+    wrongBtn.onclick = () => {
+      const w = dexes.filter(n => wrong.includes(DATA[parseInt(n, 10) - 1].dex));
+      if (!w.length) { alert('这组还没有错题'); return; }
+      seriesList = shuffle(w).map(n => DATA[parseInt(n, 10) - 1]);
+      quizPos = 0; seriesActive = true; show = false;
+      switchView('card'); render();
+    };
+    item.append(title, members, btn, wrongBtn);
+    box.appendChild(item);
+  });
+}
+$('next').onclick = next;
+$('prev').onclick = prev;
+$('toggle').onclick = toggle;
+$('submitBtn').onclick = submitAnswer;
+$('answerInput').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); answered ? next() : submitAnswer(); } };
+$('jumpBtn').onclick = jump;
+$('jumpInput').onkeydown = e => { if (e.key === 'Enter') jump(); };
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$('modeBtn').onclick = () => {
+  if ($('seriesView').classList.contains('show')) return;
+  switchView($('cardView').classList.contains('show') ? 'grid' : 'card');
+};
+$('seriesBack').onclick = () => setMode('series');
+$('showDex').onchange = e => { showDex = e.target.checked; render(); };
+$('img').onclick = toggle;
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+  else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); }
+  else if (e.key === 'Home') { e.preventDefault(); go(0); }
+  else if (e.key === 'End') { e.preventDefault(); go(curList().length - 1); }
+  else if (e.key.toLowerCase() === 'g') { switchView($('cardView').classList.contains('show') ? 'grid' : 'card'); }
+});
+try { orderIdx = Math.min(DATA.length - 1, Math.max(0, parseInt(localStorage.getItem(LS_IDX) || '0', 10))); } catch (e) {}
+buildGrid();
+render();
+</script>
+</body>
+</html>
