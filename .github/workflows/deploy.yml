@@ -1,0 +1,38 @@
+name: Deploy from Gitee
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # 每 5 分钟检查一次 Gitee 更新
+  workflow_dispatch:        # 支持手动触发
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone from Gitee
+        run: |
+          git clone --depth 1 https://gitee.com/rph666/pokedex_gen1.git site
+          rm -rf site/.git site/.github
+          echo "--- files ---"
+          ls -la site
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
