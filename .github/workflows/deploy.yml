@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]        # Gitee 镜像同步到 GitHub 后自动构建
   schedule:
-    - cron: '*/5 * * * *'   # 每 5 分钟检查一次 Gitee 更新
+    - cron: '*/5 * * * *'   # 兜底：定时检查
   workflow_dispatch:        # 支持手动触发
 
 permissions:
@@ -23,22 +23,19 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Clone from Gitee
-        run: git clone --depth 1 https://gitee.com/rph666/pokedex_gen1.git site
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: site/package-lock.json
 
       - name: Install dependencies
-        working-directory: site
         run: npm install
 
       - name: Build
-        working-directory: site
         run: npm run build
 
       - name: Setup Pages
@@ -47,7 +44,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./site/dist
+          path: ./dist
 
       - name: Deploy to GitHub Pages
         id: deployment
