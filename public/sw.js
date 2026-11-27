@@ -1,9 +1,8 @@
-/* 第一代宝可梦 - Service Worker：图片与资源缓存，二次访问秒开 */
-const CACHE = 'pokedex-v1'
+/* 第一代宝可梦 - Service Worker：资源缓存，二次访问秒开 */
+const CACHE = 'pokedex-v2'
 
-self.addEventListener('install', (e) => {
+self.addEventListener('install', () => {
   self.skipWaiting()
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])))
 })
 
 self.addEventListener('activate', (e) => {
@@ -20,8 +19,29 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
 
-  // 图片：缓存优先（离线可用）
-  if (/\.(png|jpe?g|webp|gif|svg|avif)$/i.test(url.pathname)) {
+  // HTML：始终以网络为准（不缓存，保证拿到最新版本）
+  const isHtml =
+    url.pathname.endsWith('.html') || url.pathname === '/' || url.pathname.endsWith('/')
+  if (isHtml) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          // 更新 HTML 时清理整份资源缓存，避免新旧混杂
+          if (res.ok) {
+            caches
+              .keys()
+              .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+          }
+          return res
+        })
+        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html'))),
+    )
+    return
+  }
+
+  // 带 hash 的 JS/CSS 与图片：缓存优先
+  const isAsset = url.pathname.includes('/assets/') || url.pathname.includes('/images/')
+  if (isAsset) {
     e.respondWith(
       caches.match(req).then(
         (hit) =>
@@ -38,7 +58,7 @@ self.addEventListener('fetch', (e) => {
     return
   }
 
-  // 其他资源：网络优先，失败回退缓存
+  // 其他：网络优先
   e.respondWith(
     fetch(req)
       .then((res) => {
