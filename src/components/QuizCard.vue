@@ -16,13 +16,14 @@
         </div>
         <div class="answer-row" :class="{ hidden: !item }">
           <input
+            id="answerInput"
             v-model="answer"
             type="text"
             placeholder="输入名字，回车提交"
             autocomplete="off"
             @keydown.enter="onEnter"
           >
-          <button class="primary" @click="submit">提交</button>
+          <button id="submitBtn" class="primary" @click="submit">提交</button>
         </div>
         <div class="verdict" :class="verdictClass">{{ verdict.text }}</div>
         <div class="jump">
@@ -65,6 +66,7 @@ import SeriesPanel from './SeriesPanel.vue'
 const answer = ref('')
 const jumpNum = ref(null)
 const verdict = ref({ text: '', ok: false })
+const advancing = ref(false) // 答对后正在自动跳转
 
 const item = computed(() => curItem())
 const group = computed(() => currentGroup())
@@ -101,12 +103,22 @@ watch(item, () => {
 })
 
 function submit() {
+  if (advancing.value) return
   const ok = submitAnswer(answer.value)
   if (ok === null) return
   verdict.value = { text: ok ? '✓ 正确' : '✗ 正确答案：' + item.value.name, ok }
+  if (ok) {
+    // 答对：短暂显示正确后自动下一张
+    advancing.value = true
+    setTimeout(() => {
+      advancing.value = false
+      next()
+    }, 600)
+  }
 }
 
 function onEnter() {
+  if (advancing.value) return
   if (store.answered) next()
   else submit()
 }
