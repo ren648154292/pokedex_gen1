@@ -1,0 +1,19 @@
+{
+  "name": "pokedex-gen1",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "第一世代宝可梦背诵页（1-151）",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "vite": "^6.0.7"
+  }
+}

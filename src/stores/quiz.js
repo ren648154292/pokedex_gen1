@@ -1,0 +1,252 @@
+import { reactive } from 'vue'
+import { DATA, GROUPS } from '../data/pokedex'
+
+const LS = {
+  idx: 'pokedex_gen1_idx',
+  wrong: 'pokedex_gen1_wrong',
+  stat: 'pokedex_gen1_stat',
+}
+
+function loadJSON(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback
+  } catch {
+    return fallback
+  }
+}
+
+function saveJSON(key, val) {
+  try {
+    localStorage.setItem(key, JSON.stringify(val))
+  } catch {
+    // 忽略存储失败（如隐私模式）
+  }
+}
+
+function shuffle(arr) {
+  const a = arr.slice()
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+/** 全局响应式状态 */
+export const store = reactive({
+  mode: 'order', // order | quiz | wrong | series
+  view: 'card', // card | grid | series
+  orderIdx: 0,
+  quizList: [],
+  quizPos: 0,
+  show: false,
+  showDex: false,
+  wrong: loadJSON(LS.wrong, []),
+  stat: loadJSON(LS.stat, { seen: 0, good: 0 }),
+  answered: false,
+  seriesList: [],
+  seriesActive: false,
+})
+
+/** 工具：答案规范化（去空白） */
+export function norm(s) {
+  return (s || '').replace(/\s+/g, '')
+}
+
+/** 图片地址（兼容子路径部署） */
+export function imgUrl(dex) {
+  return `${import.meta.env.BASE_URL}images/${dex}.png`
+}
+
+/** 当前模式的列表 */
+export function curList() {
+  if (store.mode === 'quiz') return store.quizList
+  if (store.mode === 'series') return store.seriesList
+  if (store.mode === 'wrong') return DATA.filter((d) => store.wrong.includes(d.dex))
+  return DATA
+}
+
+export function curIdx() {
+  return store.mode === 'order' ? store.orderIdx : store.quizPos
+}
+
+export function curItem() {
+  const l = curList()
+  return l.length ? l[curIdx()] : null
+}
+
+export function setIdx(n) {
+  if (store.mode === 'order') store.orderIdx = n
+  else store.quizPos = n
+}
+
+/** 进度信息 */
+export function progress() {
+  const total = curList().length
+  const i = curIdx()
+  return {
+    cur: total ? i + 1 : 0,
+    total,
+    pct: total ? Math.round(((i + 1) / total) * 100) : 0,
+  }
+}
+
+/** 统计文案 */
+export function statText() {
+  const rate = store.stat.seen ? Math.round((store.stat.good / store.stat.seen) * 100) : 0
+  return `错题 ${store.wrong.length} · 已测 ${store.stat.seen} 次 · 记住率 ${rate}%`
+}
+
+/** 跳转到指定索引（自动重置答案状态） */
+export function go(n) {
+  const l = curList()
+  if (!l.length) return
+  setIdx(Math.min(l.length - 1, Math.max(0, n)))
+  store.show = false
+  store.answered = false
+  saveIndex()
+}
+
+export function next() {
+  go(curIdx() + 1)
+}
+
+export function prev() {
+  go(curIdx() - 1)
+}
+
+export function toggle() {
+  store.show = !store.show
+}
+
+/** 卡片 / 总览 视图切换（系列视图下不响应） */
+export function toggleView() {
+  if (store.view === 'series') return
+  store.view = store.view === 'card' ? 'grid' : 'card'
+}
+
+export function switchView(v) {
+  store.view = v
+}
+
+/** 切换学习模式 */
+export function setMode(m) {
+  store.mode = m
+  store.show = false
+  store.answered = false
+  if (m === 'quiz') {
+    store.quizList = shuffle(DATA)
+    store.quizPos = 0
+    store.view = 'card'
+  } else if (m === 'wrong') {
+    store.quizPos = 0
+    store.view = 'card'
+  } else if (m === 'series') {
+    store.seriesActive = false
+    store.seriesList = []
+    store.view = 'series'
+  } else {
+    store.view = 'card'
+  }
+}
+
+/** 提交答案，返回 true/false；输入为空返回 null */
+export function submitAnswer(input) {
+  const d = curItem()
+  if (!d) return null
+  const val = norm(input)
+  if (!val) return null
+  const ok = val === norm(d.name)
+  store.show = true
+  store.answered = true
+  store.stat.seen++
+  if (ok) {
+    store.stat.good++
+    if (store.mode === 'wrong' || store.mode === 'series') {
+      store.wrong = store.wrong.filter((x) => x !== d.dex)
+    }
+  } else if (!store.wrong.includes(d.dex)) {
+    store.wrong.push(d.dex)
+  }
+  saveJSON(LS.stat, store.stat)
+  saveJSON(LS.wrong, store.wrong)
+  return ok
+}
+
+/** 按编号跳转 */
+export function jump(n) {
+  if (n >= 1 && n <= DATA.length) {
+    setMode('order')
+    go(n - 1)
+  }
+}
+
+/** 练习整个系列 */
+export function practiceSeries(dexes) {
+  store.seriesList = shuffle(dexes).map((n) => DATA[parseInt(n, 10) - 1])
+  store.quizPos = 0
+  store.seriesActive = true
+  store.show = false
+  store.answered = false
+  store.view = 'card'
+}
+
+/** 只练习该系列错题，返回是否有错题 */
+export function practiceWrong(dexes) {
+  const w = dexes.filter((n) => store.wrong.includes(DATA[parseInt(n, 10) - 1].dex))
+  if (!w.length) return false
+  store.seriesList = shuffle(w).map((n) => DATA[parseInt(n, 10) - 1])
+  store.quizPos = 0
+  store.seriesActive = true
+  store.show = false
+  store.answered = false
+  store.view = 'card'
+  return true
+}
+
+/* ---------- 系列 / 网格 辅助 ---------- */
+
+export function groupName(dexes) {
+  const first = DATA[parseInt(dexes[0], 10) - 1]
+  return (first ? first.name : '') + (dexes.length > 1 ? ' 系列' : '')
+}
+
+export function dexOf(n) {
+  return DATA[parseInt(n, 10) - 1].dex
+}
+
+export function nameOf(n) {
+  return DATA[parseInt(n, 10) - 1].name
+}
+
+export function wrongCountOf(dexes) {
+  return dexes.filter((n) => store.wrong.includes(DATA[parseInt(n, 10) - 1].dex)).length
+}
+
+/** 网格单元格是否高亮（当前卡片） */
+export function isActiveCell(n) {
+  return n - 1 === curIdx()
+}
+
+/* ---------- 持久化 ---------- */
+
+export function restoreIndex() {
+  try {
+    store.orderIdx = Math.min(
+      DATA.length - 1,
+      Math.max(0, parseInt(localStorage.getItem(LS.idx) || '0', 10)),
+    )
+  } catch {
+    store.orderIdx = 0
+  }
+}
+
+export function saveIndex() {
+  try {
+    localStorage.setItem(LS.idx, String(store.orderIdx))
+  } catch {
+    // ignore
+  }
+}
+
+export { GROUPS }

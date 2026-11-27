@@ -1,0 +1,70 @@
+<template>
+  <AppHeader />
+  <main>
+    <QuizCard v-if="store.view === 'card'" />
+    <GridView v-else-if="store.view === 'grid'" />
+    <SeriesView v-else />
+  </main>
+</template>
+
+<script setup>
+import { onMounted, onUnmounted, watch } from 'vue'
+import AppHeader from './components/AppHeader.vue'
+import QuizCard from './components/QuizCard.vue'
+import GridView from './components/GridView.vue'
+import SeriesView from './components/SeriesView.vue'
+import {
+  store,
+  restoreIndex,
+  toggleView,
+  next,
+  prev,
+  toggle,
+  go,
+  curList,
+  curItem,
+} from './stores/quiz'
+
+function onKeydown(e) {
+  if (e.target.tagName === 'INPUT') return
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown') {
+    e.preventDefault()
+    next()
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+    e.preventDefault()
+    prev()
+  } else if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault()
+    toggle()
+  } else if (e.key === 'Home') {
+    e.preventDefault()
+    go(0)
+  } else if (e.key === 'End') {
+    e.preventDefault()
+    go(curList().length - 1)
+  } else if (e.key.toLowerCase() === 'g') {
+    toggleView()
+  }
+}
+
+// 同步浏览器标签标题
+watch(
+  () => (curItem() ? `${curItem().dex}|${store.show}` : ''),
+  () => {
+    const d = curItem()
+    document.title = d
+      ? `#${d.dex} ${store.show ? d.name : '???'} · 1-151`
+      : '第一世代宝可梦背诵 · 1-151'
+  },
+  { immediate: true },
+)
+
+onMounted(() => {
+  restoreIndex()
+  window.addEventListener('keydown', onKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+})
+</script>
